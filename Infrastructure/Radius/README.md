@@ -60,6 +60,8 @@ The same service principal is used by the Dapr secret store to read the key vaul
 az ad sp show --id <appId> --query id -o tsv
 ```
 
+`app.bicep` grants this service principal the "Key Vault Secrets User" role on the key vault through an RBAC role assignment. The Azure credential Radius deploys with therefore needs Owner or User Access Administrator on the resource group to create it. RBAC assignments can take a few minutes to apply, so the secret store may fail to read the vault right after the first deployment.
+
 ```bash
 rad credential register azure sp --client-id myClientId  --client-secret myClientSecret  --tenant-id myTenantId
 ```

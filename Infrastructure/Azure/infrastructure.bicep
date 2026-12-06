@@ -129,24 +129,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-05-15' = {
       family: 'A'
     }
     tenantId: subscription().tenantId
-    accessPolicies: [ 
-      {
-        tenantId: subscription().tenantId
-        objectId: userManagedIdentity.properties.principalId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-            'set'
-            'delete'
-            'recover'
-            'backup'
-            'restore'
-            'purge'
-          ]
-        }
-      }
-    ]
+    enableRbacAuthorization: true
     enableSoftDelete: false
     publicNetworkAccess: 'Enabled'
   }
@@ -223,6 +206,14 @@ module serviceBusRoleAssignment 'RoleAssignments/servicebus.bicep' = {
   name: 'serviceBusRoleAssignment'
   params: {
     serviceBusNamespaceName: serviceBusNamespace.name
+    principalId: userManagedIdentity.properties.principalId
+  }
+}
+
+module keyVaultRoleAssignment 'RoleAssignments/keyvault.bicep' = {
+  name: 'keyVaultRoleAssignment'
+  params: {
+    keyVaultName: keyVault.name
     principalId: userManagedIdentity.properties.principalId
   }
 }

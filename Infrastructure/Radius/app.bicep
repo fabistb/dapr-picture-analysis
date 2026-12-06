@@ -170,18 +170,20 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-05-15' = {
     tenantId: subscription().tenantId
     enableSoftDelete: false
     publicNetworkAccess: 'Enabled'
-    accessPolicies: [
-      {
-        tenantId: subscription().tenantId
-        objectId: azureClientObjectId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-    ]
+    enableRbacAuthorization: true
+  }
+}
+
+// Key Vault Secrets User
+var keyVaultSecretsUser = '4633458b-17de-408a-b874-0445c86b69e6'
+
+resource keyVaultRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: keyVault
+  name: guid(keyVault.id, azureClientObjectId, keyVaultSecretsUser)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUser)
+    principalId: azureClientObjectId
+    principalType: 'ServicePrincipal'
   }
 }
 

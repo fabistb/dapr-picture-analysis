@@ -28,7 +28,7 @@ The Dapr recipes (`aca-dapr-component.bicep`, `aca-dapr-blobbinding.bicep`) are 
 ## Deploy
 Run from `Infrastructure/ACARadius`.
 
-1. Create the Azure resources (ACA environment, identity, Service Bus, storage, Key Vault, Cognitive Services, ACR role assignments):
+1. Create the Azure resources (ACA environment, identity, Service Bus, storage, Key Vault, Cognitive Services, role assignments):
 
 ```bash
 az deployment group create --name <deployment name> --resource-group <resource group> --template-file infrastructure.bicep --parameters @parameter.json acrResourceGroupName=<resource group of the Shared ACR>
@@ -110,5 +110,5 @@ The Key Vault is soft-deleted (mandatory on Azure), so its name stays reserved. 
 - Two-stage deploy (infrastructure, then Radius). A single-stage deploy is not verified.
 - No Cosmos DB state store.
 - Recipe registry auth: `bicepSettings` supports only `BasicAuth` in 0.63 (`AzureWI` is planned), so an ACR token is used. Its secret lives in the Kubernetes environment `default`; not verified end-to-end.
-- Key Vault uses access policies (identity: secrets get/list only). Moving to Key Vault RBAC is a follow-up.
+- Key Vault uses Azure RBAC (identity: Key Vault Secrets User). Role assignments can take a few minutes to apply.
 - The container recipe is an unmerged fork (pinned commit). Not yet deployed or tested end-to-end in Azure.

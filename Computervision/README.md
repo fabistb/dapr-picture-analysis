@@ -62,6 +62,7 @@ az containerapp create \
   --dapr-app-id computervision \
   --dapr-app-port 8080 \
   --registry-server <container registry> \
+  --registry-identity <managed identity resource id> \
   --env-vars 'COGNITIVE_SERVICE_URL'=$ENDPOINT \
   --user-assigned <managed identity>
 ```

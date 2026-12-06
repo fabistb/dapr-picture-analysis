@@ -173,7 +173,7 @@ resource cognitivServiceKey 'Microsoft.KeyVault/vaults/secrets@2026-05-15' = {
   }
 }
 
-module acrPullRoleAssignment 'acr-pull.bicep' = {
+module acrPullRoleAssignment '../Azure/RoleAssignments/acr-pull.bicep' = {
   name: 'acrPullRoleAssignment'
   scope: resourceGroup(acrResourceGroupName)
   params: {

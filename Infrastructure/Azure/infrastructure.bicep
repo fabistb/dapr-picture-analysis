@@ -1,6 +1,9 @@
 @description('The container registry name')
 param acrName string
 
+@description('The resource group of the container registry (Infrastructure/Shared)')
+param acrResourceGroupName string
+
 @description('The azure storage account name')
 param storageAccountName string
 
@@ -240,6 +243,15 @@ module cosmosDbRoleAssignment 'RoleAssignments/cosmosdb.bicep' = {
   }
 }
 
+module acrPullRoleAssignment 'RoleAssignments/acr-pull.bicep' = {
+  name: 'acrPullRoleAssignment'
+  scope: resourceGroup(acrResourceGroupName)
+  params: {
+    acrName: acrName
+    principalId: userManagedIdentity.properties.principalId
+  }
+}
+
 module fileEntryBinding 'DaprComponents/storage.bicep' = {
   name: 'daprFileEntryBinding'
   params: {
@@ -286,3 +298,5 @@ module stateStore 'DaprComponents/statestore.bicep' = {
     managedIdentityClientId: userManagedIdentity.properties.clientId
   }
 }
+
+output userManagedIdentityId string = userManagedIdentity.id

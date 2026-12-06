@@ -86,6 +86,7 @@ rad env delete aca
 az group delete --name <resource group>
 ```
 Teardown is not verified. Only delete the resource group if it holds nothing else. The ACR lives in `Infrastructure/Shared`.
+The Key Vault is soft-deleted (mandatory on Azure), so its name stays reserved. To redeploy with the same name, purge it: `az keyvault purge --name <key vault name>`.
 
 ## Platform differences: Radius on Kubernetes vs ACARadius
 

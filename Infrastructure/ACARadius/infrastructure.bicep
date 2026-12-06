@@ -136,7 +136,6 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-05-15' = {
         }
       }
     ]
-    enableSoftDelete: false
     publicNetworkAccess: 'Enabled'
   }
 }

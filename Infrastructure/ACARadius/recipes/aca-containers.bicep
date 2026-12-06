@@ -35,7 +35,8 @@ var containerItems = items(resourceProperties.containers ?? {})
 // Resource naming - use unique suffix to avoid conflicts
 var normalizedName = toLower(replace(resourceName, '_', '-'))
 var uniqueSuffix = uniqueString(context.resource.id)
-var containerAppName = '${take(normalizedName, 24)}-${take(uniqueSuffix, 8)}'
+// ACA app names are max 32 chars: 23 + '-' + 8.
+var containerAppName = '${take(normalizedName, 23)}-${take(uniqueSuffix, 8)}'
 
 // Environment labels for tracking
 var environmentSegments = resourceProperties.environment != null ? split(string(resourceProperties.environment), '/') : []
@@ -160,23 +161,29 @@ var acaContainers = [for item in workloadContainers: union(
   contains(item.value, 'command') ? { command: item.value.command } : {},
   // Args
   contains(item.value, 'args') ? { args: item.value.args } : {},
-  // Environment variables - container-defined + connection-derived
+  // Environment variables - generated first, explicit last. Explicit names win (as in the contrib
+  // kubernetes recipe), incl. RADIUS_*; duplicates are dropped because ACA rejects them.
   {
     env: concat(
+      filter(
+        concat(
+          // Radius metadata env vars
+          [
+            { name: 'RADIUS_APPLICATION', value: applicationName }
+            { name: 'RADIUS_ENVIRONMENT', value: environmentLabel }
+            { name: 'RADIUS_RESOURCE', value: resourceName }
+          ],
+          // Connection-derived env vars
+          connectionEnvVars
+        ),
+        envVar => !contains(item.value.?env ?? {}, envVar.name)
+      ),
       // Container-defined env vars (value only - TODO: secretKeyRef support)
-      reduce(items(item.value.?env ?? {}), [], (envAcc, envItem) => 
-        contains(envItem.value, 'value') 
+      reduce(items(item.value.?env ?? {}), [], (envAcc, envItem) =>
+        contains(envItem.value, 'value')
           ? concat(envAcc, [{ name: envItem.key, value: envItem.value.value }])
           : envAcc  // TODO: Handle valueFrom.secretKeyRef
-      ),
-      // Connection-derived env vars
-      connectionEnvVars,
-      // Radius metadata env vars
-      [
-        { name: 'RADIUS_APPLICATION', value: applicationName }
-        { name: 'RADIUS_ENVIRONMENT', value: environmentLabel }
-        { name: 'RADIUS_RESOURCE', value: resourceName }
-      ]
+      )
     )
   },
   // Health probes

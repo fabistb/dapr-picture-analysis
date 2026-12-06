@@ -128,15 +128,10 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-05-15' = {
         tenantId: subscription().tenantId
         objectId: userManagedIdentity.properties.principalId
         permissions: {
+          // Read-only: the Dapr secret store only reads; the secret itself is written by this template.
           secrets: [
             'get'
             'list'
-            'set'
-            'delete'
-            'recover'
-            'backup'
-            'restore'
-            'purge'
           ]
         }
       }

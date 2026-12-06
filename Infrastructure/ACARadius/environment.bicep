@@ -18,9 +18,14 @@ resource recipePack 'Radius.Core/recipePacks@2025-08-01-preview' existing = {
   name: 'dapr-picture-aca'
 }
 
+resource bicepSettings 'Radius.Core/bicepSettings@2025-08-01-preview' existing = {
+  name: 'dapr-picture-acr'
+}
+
 resource env 'Radius.Core/environments@2025-08-01-preview' = {
   name: 'aca'
   properties: {
+    bicepSettings: bicepSettings.id
     recipePacks: [
       recipePack.id
     ]

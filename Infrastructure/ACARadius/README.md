@@ -22,11 +22,7 @@ The Dapr recipes (`aca-dapr-component.bicep`, `aca-dapr-blobbinding.bicep`) are 
 - Radius 0.63 control plane and CLI, as in `Infrastructure/Radius/README.md` (install, `rad credential register azure`).
 - `az` CLI, logged in.
 - ACR `daprpictureacr001` from `Infrastructure/Shared`, with images pushed.
-- Anonymous pull enabled on that ACR, so the Radius control plane on K3d can fetch the OCI recipes (same step as in `Infrastructure/Radius/README.md`; Standard SKU or higher). Container Apps pull images with the managed identity (AcrPull), not anonymously.
-
-```bash
-az acr update --name daprpictureacr001 --anonymous-pull-enabled
-```
+- No anonymous pull needed. Radius 0.63 authenticates to the private ACR for recipes via `Radius.Core/bicepSettings` (BasicAuth, step 3). Container Apps pull images with the managed identity (AcrPull).
 - Radius resource types and generated extensions from `Infrastructure/Radius/README.md` (section _Resource types_). `bicepconfig.json` imports `../Radius/extensions/`.
 
 ## Deploy
@@ -49,20 +45,31 @@ rad bicep publish --file recipes/aca-dapr-component.bicep --target br:daprpictur
 rad bicep publish --file recipes/aca-dapr-blobbinding.bicep --target br:daprpictureacr001.azurecr.io/recipes/aca-dapr-blobbinding:0.63.0
 ```
 
-3. Deploy the recipe pack `dapr-picture-aca`:
+3. Registry authentication for the recipes. Create a read-only ACR token scoped to the recipe repositories, then store it as `Radius.Core/bicepSettings` `dapr-picture-acr` (the secret lives in the Kubernetes environment `default`, because `Radius.Security/secrets` needs the Kubernetes recipe):
+
+```bash
+ACR_TOKEN_PASSWORD=$(az acr token create --name radius-recipes --registry daprpictureacr001 \
+  --repository recipes/aca-containers content/read \
+  --repository recipes/aca-dapr-component content/read \
+  --repository recipes/aca-dapr-blobbinding content/read \
+  --query "credentials.passwords[0].value" -o tsv)
+rad deploy registry-auth.bicep --environment default --parameters username=radius-recipes password=$ACR_TOKEN_PASSWORD
+```
+
+4. Deploy the recipe pack `dapr-picture-aca`:
 
 ```bash
 rad deploy recipe-pack.bicep
 ```
 
-4. Read the outputs of step 1 and deploy the Radius environment `aca`. Pass the values explicitly:
+5. Read the outputs of step 1 and deploy the Radius environment `aca`. Pass the values explicitly:
 
 ```bash
 az deployment group show --resource-group <resource group> --name <deployment name> --query properties.outputs
 rad deploy environment.bicep -p subscriptionId=<subscription id> -p resourceGroupName=<resource group> -p containerAppsEnvironmentName=<containerAppEnvironmentName> -p identityId=<userManagedIdentityId> -p identityClientId=<userManagedIdentityClientId>
 ```
 
-5. Deploy the application into `aca`. Update `parameters.json` with the outputs of step 1 (`storageAccountName`, `serviceBusNamespaceName`, `keyVaultName`, `cognitiveServiceEndpoint`) first:
+6. Deploy the application into `aca`. Update `parameters.json` with the outputs of step 1 (`storageAccountName`, `serviceBusNamespaceName`, `keyVaultName`, `cognitiveServiceEndpoint`) first:
 
 ```bash
 rad deploy app.bicep --environment aca --parameters @parameters.json
@@ -97,4 +104,6 @@ Teardown is not verified. Only delete the resource group if it holds nothing els
 - Recipe `values` `fqdn` and `url` are not in the `Radius.Compute/containers` schema. Not verified whether Radius accepts or drops them.
 - Two-stage deploy (infrastructure, then Radius). A single-stage deploy is not verified.
 - No Cosmos DB state store.
+- Recipe registry auth: `bicepSettings` supports only `BasicAuth` in 0.63 (`AzureWI` is planned), so an ACR token is used. Its secret lives in the Kubernetes environment `default`; not verified end-to-end.
+- Key Vault uses access policies (identity: secrets get/list only). Moving to Key Vault RBAC is a follow-up.
 - The container recipe is an unmerged fork (pinned commit). Not yet deployed or tested end-to-end in Azure.

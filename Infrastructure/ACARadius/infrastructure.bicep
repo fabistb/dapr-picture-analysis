@@ -2,7 +2,7 @@
 param acrName string
 
 @description('The resource group of the container registry (Infrastructure/Shared)')
-param acrResourceGroupName string = resourceGroup().name
+param acrResourceGroupName string
 
 @description('The azure storage account name')
 param storageAccountName string
@@ -16,7 +16,7 @@ param containerAppEnvironmentName string
 @description('The log analytics workspace name')
 param logAnalyticsWorkspaceName string
 
-@description('The cognitiv service account name')
+@description('The cognitive service account name')
 param cognitiveServiceAccountName string
 
 @description('The key vault name')

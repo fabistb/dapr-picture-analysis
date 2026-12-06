@@ -31,6 +31,13 @@ resource fileEntryContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview' =
     application: application.id
     storageAccountName: storageAccountName
     containerName: 'file-entry'
+    // FileService sends the file as Base64 text; store the decoded bytes (same as Azure/DaprComponents/storage.bicep).
+    decodeBase64: true
+    // Required by the shared schema (Kubernetes); ignored by the ACA recipe, which uses managed identity.
+    accountKeySecret: {
+      name: 'unused-on-aca'
+      key: 'unused-on-aca'
+    }
     scopes: [
       'file-service'
     ]
@@ -44,6 +51,11 @@ resource notificationContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview
     application: application.id
     storageAccountName: storageAccountName
     containerName: 'notification-storage'
+    // Required by the shared schema (Kubernetes); ignored by the ACA recipe, which uses managed identity.
+    accountKeySecret: {
+      name: 'unused-on-aca'
+      key: 'unused-on-aca'
+    }
     scopes: [
       'notification'
     ]

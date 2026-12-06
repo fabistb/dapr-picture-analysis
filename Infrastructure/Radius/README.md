@@ -69,7 +69,7 @@ az acr update --name myregistry --anonymous-pull-enabled
 ```
 
 ## Resource types
-The Dapr resource types `Radius.Dapr/pubSubBrokers` and `Radius.Dapr/secretStores` come from [resource-types-contrib](https://github.com/radius-project/resource-types-contrib) (commit `9073ec4adf71b7a27b5899f609a5e2eaa9fd4c48`). The custom type `DaprPicture.Dapr/blobBindings` is defined in `types/blobBindings.yaml`; its `accountKeySecret` is optional and ignored on ACA (which uses managed identity), so after pulling re-run `rad resource-type create --from-file types/blobBindings.yaml` and regenerate `extensions/dapr-picture.tgz` as described below.
+The Dapr resource types `Radius.Dapr/pubSubBrokers` and `Radius.Dapr/secretStores` come from [resource-types-contrib](https://github.com/radius-project/resource-types-contrib) (commit `9073ec4adf71b7a27b5899f609a5e2eaa9fd4c48`). The custom type `DaprPicture.Dapr/blobBindings` is defined in `types/blobBindings.yaml`; it is shared with `Infrastructure/ACARadius` (optional `decodeBase64`, currently used by the ACA recipe only), so after pulling re-run `rad resource-type create --from-file types/blobBindings.yaml` and regenerate `extensions/dapr-picture.tgz` as described below.
 
 Register the types in _Radius_.
 

@@ -22,6 +22,11 @@ The Dapr recipes (`aca-dapr-component.bicep`, `aca-dapr-blobbinding.bicep`) are 
 - Radius 0.63 control plane and CLI, as in `Infrastructure/Radius/README.md` (install, `rad credential register azure`).
 - `az` CLI, logged in.
 - ACR `daprpictureacr001` from `Infrastructure/Shared`, with images pushed.
+- Anonymous pull enabled on that ACR, so the Radius control plane on K3d can fetch the OCI recipes (same step as in `Infrastructure/Radius/README.md`; Standard SKU or higher). Container Apps pull images with the managed identity (AcrPull), not anonymously.
+
+```bash
+az acr update --name daprpictureacr001 --anonymous-pull-enabled
+```
 - Radius resource types and generated extensions from `Infrastructure/Radius/README.md` (section _Resource types_). `bicepconfig.json` imports `../Radius/extensions/`.
 
 ## Deploy
@@ -30,8 +35,10 @@ Run from `Infrastructure/ACARadius`.
 1. Create the Azure resources (ACA environment, identity, Service Bus, storage, Key Vault, Cognitive Services, ACR role assignments):
 
 ```bash
-az deployment group create --name <deployment name> --resource-group <resource group> --template-file infrastructure.bicep --parameters @parameter.json
+az deployment group create --name <deployment name> --resource-group <resource group> --template-file infrastructure.bicep --parameters @parameter.json acrResourceGroupName=<resource group of the Shared ACR>
 ```
+
+`acrResourceGroupName` is required: the AcrPull role assignment is created in the ACR's resource group, which usually differs from the ACA one.
 
 2. Publish the three ACA recipes:
 
@@ -82,7 +89,8 @@ Teardown is not verified. Only delete the resource group if it holds nothing els
 | Environment | `default` on K3d | `aca` with `providers.azure` |
 
 ## Limitations and workarounds
-- `secretKeyRef` is not supported on ACA. The Dapr recipes use only `value` metadata. `accountKeySecret` on `blobBindings` is ignored.
+- `secretKeyRef` is not supported on ACA. The Dapr recipes use only `value` metadata. `accountKeySecret` on `blobBindings` stays required by the shared schema (Kubernetes), so `app.bicep` passes a placeholder that the ACA recipe ignores.
+- `decodeBase64` on `blobBindings` is honoured by the ACA recipe only (set for `file-entry-storage-binding`, as in the Azure method). The Kubernetes recipe does not set it yet.
 - Ingress: `ingressExternal` is one flag for the whole recipe. `externalAppNames` matches the Radius resource name (`gateway`), so the app name must not change.
 - The ACA environment must exist in the resource group named by `providers.azure.resourceGroupName`, because the recipe builds its resource id from the name.
 - `memoryInMib` must match an ACA CPU/memory pair. Use the defaults or a valid pair.

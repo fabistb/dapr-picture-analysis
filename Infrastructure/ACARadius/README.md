@@ -20,7 +20,7 @@ The Dapr recipes (`aca-dapr-component.bicep`, `aca-dapr-blobbinding.bicep`) are 
 
 ## Prerequisites
 - Radius 0.63 control plane and CLI, as in `Infrastructure/Radius/README.md` (install, `rad credential register azure`).
-- `az` CLI, logged in.
+- `az` CLI, logged in as Owner or User Access Administrator (plus Contributor) on the resource group and on the ACR resource group. `infrastructure.bicep` creates role assignments (`Microsoft.Authorization/roleAssignments/write`), so Contributor alone fails with `AuthorizationFailed`.
 - ACR `daprpictureacr001` from `Infrastructure/Shared`, with images pushed.
 - No anonymous pull needed. Radius 0.63 authenticates to the private ACR for recipes via `Radius.Core/bicepSettings` (BasicAuth, step 3). Container Apps pull images with the managed identity (AcrPull).
 - Radius resource types and generated extensions from `Infrastructure/Radius/README.md` (section _Resource types_). `bicepconfig.json` imports `../Radius/extensions/`.

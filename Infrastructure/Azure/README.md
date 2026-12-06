@@ -5,6 +5,8 @@ Run the following command to create the necessary azure ressources.
 az deployment group create --name <deployment Name> --resource-group <resource group> --template-file infrastructure.bicep --parameters @parameter.json
 ```
 
+The caller needs Owner or User Access Administrator (plus Contributor) on the resource group. The template creates role assignments (`Microsoft.Authorization/roleAssignments/write`), so Contributor alone fails with `AuthorizationFailed`. Role assignments can take a few minutes to apply. Until then the `secretstore` component may fail to read Key Vault.
+
 ## Dapr Components
 Dapr components deploy with `infrastructure.bicep`. Each component is a module in `DaprComponents/`:
 

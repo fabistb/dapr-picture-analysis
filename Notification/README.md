@@ -49,5 +49,6 @@ az containerapp create \
   --dapr-app-id notification \
   --dapr-app-port 8080 \
   --registry-server <container registry> \
+  --registry-identity <managed identity resource id> \
   --user-assigned <managed identity>
   ```

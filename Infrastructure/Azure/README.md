@@ -2,8 +2,10 @@
 Run the following command to create the necessary azure ressources.
 
 ```bash
-az deployment group create --name <deployment Name> --resource-group <resource group> --template-file infrastructure.bicep --parameters @parameter.json
+az deployment group create --name <deployment Name> --resource-group <resource group> --template-file infrastructure.bicep --parameters @parameter.json acrResourceGroupName=<resource group of the Shared ACR>
 ```
+
+`acrResourceGroupName` is required: the AcrPull role assignment is created in the ACR's resource group, which usually differs from the one above. Container apps pull images with the managed identity (`--registry-identity`).
 
 The caller needs Owner or User Access Administrator (plus Contributor) on the resource group. The template creates role assignments (`Microsoft.Authorization/roleAssignments/write`), so Contributor alone fails with `AuthorizationFailed`. Role assignments can take a few minutes to apply. Until then the `secretstore` component may fail to read Key Vault.
 

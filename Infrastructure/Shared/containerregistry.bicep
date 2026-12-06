@@ -11,6 +11,6 @@ resource acrResource 'Microsoft.ContainerRegistry/registries@2025-11-01' ={
     name: 'Standard'
   }
   properties: {
-    adminUserEnabled: true
+    adminUserEnabled: false
   }
 }

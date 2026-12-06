@@ -21,7 +21,7 @@ param serviceBusNamespaceName string
 @description('The key vault name')
 param keyVaultName string
 
-@description('The client ID of the service principal the Dapr secret store uses to read the key vault')
+@description('The client ID of the service principal Dapr and the computervision container use to reach Azure')
 param azureClientId string
 
 @description('The object ID of the same service principal')
@@ -49,6 +49,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' = {
     accessTier: 'Hot'
     supportsHttpsTrafficOnly: true
     allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
   }
 }
 
@@ -59,10 +60,6 @@ resource fileEntryContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview' =
     application: application.id
     storageAccountName: storageAccount.name
     containerName: 'file-entry'
-    accountKeySecret: {
-      name: daprCredentials.name
-      key: 'storageAccountKey'
-    }
     scopes: [
       'file-service'
     ]
@@ -76,10 +73,6 @@ resource notificationContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview
     application: application.id
     storageAccountName: storageAccount.name
     containerName: 'notification-storage'
-    accountKeySecret: {
-      name: daprCredentials.name
-      key: 'storageAccountKey'
-    }
     scopes: [
       'notification'
     ]
@@ -108,12 +101,33 @@ resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' = {
   sku: {
     name: 'Standard'
   }
+  properties: {
+    disableLocalAuth: true
+  }
 }
 
-// Azure creates this rule with the namespace; the parent reference orders listKeys after the namespace.
-resource serviceBusRootRule 'Microsoft.ServiceBus/namespaces/authorizationRules@2026-01-01' existing = {
-  parent: serviceBusNamespace
-  name: 'RootManageSharedAccessKey'
+module storageRoleAssignment '../Azure/RoleAssignments/storage.bicep' = {
+  name: 'storageRoleAssignment'
+  params: {
+    storageAccountName: storageAccount.name
+    principalId: azureClientObjectId
+  }
+}
+
+module serviceBusRoleAssignment '../Azure/RoleAssignments/servicebus.bicep' = {
+  name: 'serviceBusRoleAssignment'
+  params: {
+    serviceBusNamespaceName: serviceBusNamespace.name
+    principalId: azureClientObjectId
+  }
+}
+
+resource cognitiveServiceKey 'Microsoft.KeyVault/vaults/secrets@2026-05-15' = {
+  parent: keyVault
+  name: 'cognitive-service-key'
+  properties: {
+    value: cognitiveService.listKeys().key1
+  }
 }
 
 // Becomes a Kubernetes secret of the same name; Dapr resolves secretKeyRef from it through its default Kubernetes secret store.
@@ -123,14 +137,8 @@ resource daprCredentials 'Radius.Security/secrets@2025-08-01-preview' = {
     environment: environment
     application: application.id
     data: {
-      servicebusConnectionString: {
-        value: serviceBusRootRule.listKeys().primaryConnectionString
-      }
       azureClientSecret: {
         value: azureClientSecret
-      }
-      storageAccountKey: {
-        value: storageAccount.listKeys().keys[0].value
       }
     }
   }
@@ -144,10 +152,19 @@ resource daprPubSub 'Radius.Dapr/pubSubBrokers@2025-08-01-preview' = {
     componentType: 'pubsub.azure.servicebus.queues'
     version: 'v1'
     metadata: {
-      connectionString: {
+      namespaceName: {
+        value: '${serviceBusNamespace.name}.servicebus.windows.net'
+      }
+      azureTenantId: {
+        value: subscription().tenantId
+      }
+      azureClientId: {
+        value: azureClientId
+      }
+      azureClientSecret: {
         secretKeyRef: {
           name: daprCredentials.name
-          key: 'servicebusConnectionString'
+          key: 'azureClientSecret'
         }
       }
     }
@@ -214,14 +231,6 @@ resource secretStore 'Radius.Dapr/secretStores@2025-08-01-preview' = {
     scopes: [
       'computervision'
     ]
-  }
-}
-
-resource cognitiveServiceKey 'Microsoft.KeyVault/vaults/secrets@2026-05-15' = {
-  parent: keyVault
-  name: 'cognitive-service-key'
-  properties: {
-    value: cognitiveService.listKeys().key1
   }
 }
 

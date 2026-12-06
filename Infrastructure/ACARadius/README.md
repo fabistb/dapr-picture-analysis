@@ -15,7 +15,7 @@ The Dapr recipes (`aca-dapr-component.bicep`, `aca-dapr-blobbinding.bicep`) are 
 
 ## Architecture
 - Same Azure resources as the Azure method (`Infrastructure/Azure`), except the Cosmos DB state store, which no deployed service uses.
-- Managed identity everywhere, no secrets. Dapr components authenticate with `azureClientId`.
+- Managed identity for Service Bus, storage and Key Vault (`azureClientId`). The only secrets left are the read-only ACR token for recipe pulls (step 3) and the Cognitive Services key in Key Vault, which the computervision container reads through the managed identity.
 - Same Radius control plane as the Radius method, but a separate Radius environment `aca` that uses only the recipe pack `dapr-picture-aca`. It does not use `default`, because `Radius.Security/secrets` is Kubernetes-only.
 
 ## Prerequisites
@@ -101,7 +101,7 @@ The Key Vault is soft-deleted (mandatory on Azure), so its name stays reserved. 
 | Environment | `default` on K3d | `aca` with `providers.azure` |
 
 ## Limitations and workarounds
-- `secretKeyRef` is not supported on ACA. The Dapr recipes use only `value` metadata. `accountKeySecret` on `blobBindings` stays required by the shared schema (Kubernetes), so `app.bicep` passes a placeholder that the ACA recipe ignores.
+- `secretKeyRef` is not supported on ACA. The Dapr recipes use only `value` metadata (managed identity via `azureClientId`, no secrets).
 - `decodeBase64` on `blobBindings` is honoured by the ACA recipe only (set for `file-entry-storage-binding`, as in the Azure method). The Kubernetes recipe does not set it yet.
 - Ingress: `ingressExternal` is one flag for the whole recipe. `externalAppNames` matches the Radius resource name (`gateway`), so the app name must not change.
 - The ACA environment must exist in the resource group named by `providers.azure.resourceGroupName`, because the recipe builds its resource id from the name.

@@ -23,7 +23,7 @@ types:
               description: "(Required) The blob container to create and to use in the Dapr binding."
             accountKeySecret:
               type: object
-              description: "(Required) Kubernetes secret (in the same namespace) holding the storage account key, e.g. a Radius.Security/secrets resource. Referenced via Dapr secretKeyRef."
+              description: "(Optional, Kubernetes only - ignored on ACA, which uses managed identity) Kubernetes secret (in the same namespace) holding the storage account key, e.g. a Radius.Security/secrets resource. Referenced via Dapr secretKeyRef."
               properties:
                 name:
                   type: string
@@ -39,4 +39,4 @@ types:
               type: string
               readOnly: true
               description: "(Read Only) The name of the Dapr component. Use this value with the Dapr client."
-          required: [environment, storageAccountName, containerName, accountKeySecret]
+          required: [environment, storageAccountName, containerName]

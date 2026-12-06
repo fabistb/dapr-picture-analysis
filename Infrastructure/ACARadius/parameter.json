@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "acrName": { "value": "daprpictureacr001" },
+    "storageAccountName": { "value": "daprpicturestoaca001" },
+    "serviceBusNamespaceName": { "value": "dapr-picture-sb-aca-001" },
+    "containerAppEnvironmentName": { "value": "dapr-picture-cae-aca-001" },
+    "logAnalyticsWorkspaceName": { "value": "dapr-picture-law-aca-001" },
+    "cognitiveServiceAccountName": { "value": "dapr-picture-csa-aca-001" },
+    "keyVaultName": { "value": "dapr-picture-kv-aca-001" },
+    "userManagedIdentityName": { "value": "dapr-picture-umi-aca-001" }
+  }
+}

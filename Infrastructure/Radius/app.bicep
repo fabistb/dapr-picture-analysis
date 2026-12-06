@@ -92,7 +92,6 @@ resource cognitiveService 'Microsoft.CognitiveServices/accounts@2026-09-01' = {
       defaultAction: 'Allow'
     }
     publicNetworkAccess: 'Enabled'
-    disableLocalAuth: true
   }
 }
 
@@ -123,11 +122,11 @@ module serviceBusRoleAssignment '../Azure/RoleAssignments/servicebus.bicep' = {
   }
 }
 
-module cognitiveServiceRoleAssignment '../Azure/RoleAssignments/cognitiveservices.bicep' = {
-  name: 'cognitiveServiceRoleAssignment'
-  params: {
-    cognitiveServiceAccountName: cognitiveService.name
-    principalId: azureClientObjectId
+resource cognitiveServiceKey 'Microsoft.KeyVault/vaults/secrets@2026-05-15' = {
+  parent: keyVault
+  name: 'cognitive-service-key'
+  properties: {
+    value: cognitiveService.listKeys().key1
   }
 }
 
@@ -265,20 +264,6 @@ resource computervision 'Radius.Compute/containers@2025-08-01-preview' = {
         env: {
           COGNITIVE_SERVICE_URL: {
             value: cognitiveService.properties.endpoint
-          }
-          AZURE_TENANT_ID: {
-            value: subscription().tenantId
-          }
-          AZURE_CLIENT_ID: {
-            value: azureClientId
-          }
-          AZURE_CLIENT_SECRET: {
-            valueFrom: {
-              secretKeyRef: {
-                secretName: daprCredentials.name
-                key: 'azureClientSecret'
-              }
-            }
           }
         }
       }

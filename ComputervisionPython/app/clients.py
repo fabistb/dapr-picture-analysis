@@ -5,20 +5,23 @@ from collections.abc import Callable
 
 from azure.cognitiveservices.vision.computervision import ComputerVisionClient
 from azure.cognitiveservices.vision.computervision.models import VisualFeatureTypes
-from azure.identity import DefaultAzureCredential
 from dapr.aio.clients import DaprClient
-from msrest.authentication import BasicTokenAuthentication
+from msrest.authentication import CognitiveServicesCredentials
 
 from app.config import Settings
 from app.models import Category, FileResponse, NotificationMessage
 
 
 class DaprGateway:
-    """Dapr building blocks used by the service: service invocation and pub/sub."""
+    """Dapr building blocks used by the service: service invocation, secrets and pub/sub."""
 
     def __init__(self, dapr: DaprClient, settings: Settings):
         self._dapr = dapr
         self._settings = settings
+
+    async def get_secret(self, name: str) -> str:
+        response = await self._dapr.get_secret(self._settings.secret_store, name)
+        return response.secret[name]
 
     async def get_picture(self, file_reference: str) -> bytes:
         response = await self._dapr.invoke_method(
@@ -37,12 +40,8 @@ class DaprGateway:
         )
 
 
-_credential = DefaultAzureCredential()  # caches tokens; picks up AZURE_CLIENT_ID (managed identity), service principal env vars or az login
-
-
-def create_vision_client(endpoint: str) -> ComputerVisionClient:
-    token = _credential.get_token("https://cognitiveservices.azure.com/.default").token
-    return ComputerVisionClient(endpoint, BasicTokenAuthentication({"access_token": token}))
+def create_vision_client(endpoint: str, key: str) -> ComputerVisionClient:
+    return ComputerVisionClient(endpoint, CognitiveServicesCredentials(key))
 
 
 class AnalysisClient:
@@ -50,15 +49,19 @@ class AnalysisClient:
 
     def __init__(
         self,
+        gateway: DaprGateway,
         settings: Settings,
-        vision_client_factory: Callable[[str], ComputerVisionClient] = create_vision_client,
+        vision_client_factory: Callable[[str, str], ComputerVisionClient] = create_vision_client,
     ):
+        self._gateway = gateway
         self._settings = settings
         self._vision_client_factory = vision_client_factory
 
     async def analyze_image(self, image: bytes) -> list[Category]:
+        key = await self._gateway.get_secret(self._settings.cognitive_secret_name)
+        client = self._vision_client_factory(self._settings.cognitive_service_url, key)
+
         # The Azure SDK is synchronous, keep the event loop free.
-        client = await asyncio.to_thread(self._vision_client_factory, self._settings.cognitive_service_url)
         result = await asyncio.to_thread(
             client.analyze_image_in_stream, io.BytesIO(image), visual_features=[VisualFeatureTypes.categories]
         )

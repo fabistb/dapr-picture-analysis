@@ -1,5 +1,3 @@
-using Azure.Core;
-using Azure.Identity;
 using Computervision.Daos;
 using Computervision.Services;
 
@@ -12,7 +10,6 @@ builder.Services.AddControllers().AddDapr();
 builder.Services.AddHealthChecks();
 
 builder.Services.AddTransient<IFileDao, FileDao>();
-builder.Services.AddSingleton<TokenCredential>(new DefaultAzureCredential());
 builder.Services.AddTransient<IAnalysisService, AnalysisService>();
 builder.Services.AddTransient<IComputervisionService, ComputervisionService>();
 

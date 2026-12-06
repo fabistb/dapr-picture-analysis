@@ -15,7 +15,7 @@ The Dapr recipes (`aca-dapr-component.bicep`, `aca-dapr-blobbinding.bicep`) are 
 
 ## Architecture
 - Same Azure resources as the Azure method (`Infrastructure/Azure`), except the Cosmos DB state store, which no deployed service uses.
-- Managed identity everywhere. Dapr components and the computervision container authenticate with the user-assigned identity (`azureClientId`, `identityClientId`); no keys for Service Bus, storage or Cognitive Services. The only secret is the read-only ACR token for recipe pulls (step 3).
+- Managed identity for Service Bus, storage and Key Vault (`azureClientId`). The only secrets left are the read-only ACR token for recipe pulls (step 3) and the Cognitive Services key in Key Vault, which the computervision container reads through the managed identity.
 - Same Radius control plane as the Radius method, but a separate Radius environment `aca` that uses only the recipe pack `dapr-picture-aca`. It does not use `default`, because `Radius.Security/secrets` is Kubernetes-only.
 
 ## Prerequisites
@@ -73,7 +73,7 @@ az deployment group show --resource-group <resource group> --name <deployment na
 rad deploy environment.bicep -p subscriptionId=<subscription id> -p resourceGroupName=<resource group> -p containerAppsEnvironmentName=<containerAppEnvironmentName> -p identityId=<userManagedIdentityId> -p identityClientId=<userManagedIdentityClientId>
 ```
 
-6. Deploy the application into `aca`. Update `parameters.json` with the outputs of step 1 (`storageAccountName`, `serviceBusNamespaceName`, `keyVaultName`, `cognitiveServiceEndpoint`, `identityClientId` = `userManagedIdentityClientId`) first:
+6. Deploy the application into `aca`. Update `parameters.json` with the outputs of step 1 (`storageAccountName`, `serviceBusNamespaceName`, `keyVaultName`, `cognitiveServiceEndpoint`) first:
 
 ```bash
 rad deploy app.bicep --environment aca --parameters @parameters.json

@@ -17,9 +17,6 @@ param keyVaultName string
 @description('Output cognitiveServiceEndpoint of infrastructure.bicep')
 param cognitiveServiceEndpoint string
 
-@description('Output userManagedIdentityClientId of infrastructure.bicep')
-param identityClientId string
-
 resource application 'Radius.Core/applications@2025-08-01-preview' = {
   name: 'dapr-picture-analysis'
   properties: {
@@ -139,10 +136,6 @@ resource computervision 'Radius.Compute/containers@2025-08-01-preview' = {
         env: {
           COGNITIVE_SERVICE_URL: {
             value: cognitiveServiceEndpoint
-          }
-          // DefaultAzureCredential needs the client id to pick the user-assigned identity.
-          AZURE_CLIENT_ID: {
-            value: identityClientId
           }
         }
       }

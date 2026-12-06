@@ -14,6 +14,9 @@ class FakeDapr:
         self.published = []
         self.invoked = []
 
+    async def get_secret(self, store, key):
+        return SimpleNamespace(secret={key: f"{store}-secret"})
+
     async def invoke_method(self, app_id, method, http_verb):
         self.invoked.append((app_id, method, http_verb))
         return SimpleNamespace(data=json.dumps({"base64": base64.b64encode(b"img").decode()}).encode())
@@ -45,16 +48,16 @@ async def test_analysis_client_maps_categories():
             seen["image"] = stream.read()
             return SimpleNamespace(categories=[SimpleNamespace(name="animal_cat", score=0.8)])
 
-    def factory(endpoint):
-        seen["endpoint"] = endpoint
+    def factory(endpoint, key):
+        seen["endpoint"], seen["key"] = endpoint, key
         return FakeVision()
 
-    client = AnalysisClient(settings, factory)
+    client = AnalysisClient(DaprGateway(FakeDapr(), settings), settings, factory)
 
     categories = await client.analyze_image(b"img")
 
     assert [(c.name, c.score) for c in categories] == [("animal_cat", 0.8)]
-    assert seen == {"image": b"img", "endpoint": "https://vision.test"}
+    assert seen == {"image": b"img", "endpoint": "https://vision.test", "key": "secretstore-secret"}
 
 
 async def test_analysis_client_handles_no_categories():
@@ -62,6 +65,6 @@ async def test_analysis_client_handles_no_categories():
         def analyze_image_in_stream(self, stream, visual_features):
             return SimpleNamespace(categories=None)
 
-    client = AnalysisClient(settings, lambda e: FakeVision())
+    client = AnalysisClient(DaprGateway(FakeDapr(), settings), settings, lambda e, k: FakeVision())
 
     assert await client.analyze_image(b"img") == []

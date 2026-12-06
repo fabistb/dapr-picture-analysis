@@ -120,7 +120,6 @@ resource cognitiveService 'Microsoft.CognitiveServices/accounts@2026-09-01' = {
   kind: 'ComputerVision'
   properties: {
     customSubDomainName: cognitiveServiceAccountName
-    disableLocalAuth: true
     networkAcls: {
       defaultAction: 'Allow'
     }
@@ -166,11 +165,11 @@ module keyVaultRoleAssignment '../Azure/RoleAssignments/keyvault.bicep' = {
   }
 }
 
-module cognitiveServiceRoleAssignment '../Azure/RoleAssignments/cognitiveservices.bicep' = {
-  name: 'cognitiveServiceRoleAssignment'
-  params: {
-    cognitiveServiceAccountName: cognitiveService.name
-    principalId: userManagedIdentity.properties.principalId
+resource cognitivServiceKey 'Microsoft.KeyVault/vaults/secrets@2026-05-15' = {
+  parent: keyVault
+  name: 'cognitive-service-key'
+  properties: {
+    value: cognitiveService.listKeys().key1
   }
 }
 

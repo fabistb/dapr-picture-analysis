@@ -54,13 +54,13 @@ rad env update default --azure-subscription-id <azure subscription> --azure-reso
 az ad sp create-for-rbac -n DaprPictureAnalysis
 ```
 
-The same service principal is used by Dapr and the computervision container, because a K3d cluster has no Azure workload identity. Note its `appId` (client ID), `password` (client secret) and look up its object ID:
+The same service principal is used by the Dapr secret store to read the key vault, because a K3d cluster has no Azure workload identity. Note its `appId` (client ID), `password` (client secret) and look up its object ID:
 
 ```bash
 az ad sp show --id <appId> --query id -o tsv
 ```
 
-`app.bicep` grants this service principal RBAC roles, so no keys are needed: _Service Bus Data Owner_ (Service Bus namespace), _Storage Blob Data Contributor_ (storage account), _Cognitive Services User_ (Cognitive Services account) and _Key Vault Secrets User_ (key vault). The Azure credential Radius deploys with needs Owner or User Access Administrator on the resource group to create them. Assignments can take a few minutes to apply, so the first deployment may fail until they do.
+`app.bicep` grants this service principal RBAC roles, so no keys are needed: _Service Bus Data Owner_ (Service Bus namespace), _Storage Blob Data Contributor_ (storage account) and _Key Vault Secrets User_ (key vault). The Azure credential Radius deploys with needs Owner or User Access Administrator on the resource group to create them. Assignments can take a few minutes to apply, so the first deployment may fail until they do.
 
 ```bash
 rad credential register azure sp --client-id myClientId  --client-secret myClientSecret  --tenant-id myTenantId

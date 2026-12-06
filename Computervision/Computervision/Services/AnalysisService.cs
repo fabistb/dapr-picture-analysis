@@ -1,27 +1,25 @@
-using Azure.Core;
+using Dapr.Client;
 using Microsoft.Azure.CognitiveServices.Vision.ComputerVision;
 using Microsoft.Azure.CognitiveServices.Vision.ComputerVision.Models;
-using Microsoft.Rest;
 
 namespace Computervision.Services;
 
 public class AnalysisService : IAnalysisService
 {
     private readonly IConfiguration _configuration;
-    private readonly TokenCredential _credential;
+    private readonly DaprClient _daprClient;
 
-    public AnalysisService(IConfiguration configuration, TokenCredential credential)
+    public AnalysisService(IConfiguration configuration, DaprClient daprClient)
     {
         _configuration = configuration;
-        _credential = credential;
+        _daprClient = daprClient;
     }
     
     public async Task<List<Category>> AnalyzeImage(string base64)
     {
-        var token = await _credential.GetTokenAsync(
-            new TokenRequestContext(["https://cognitiveservices.azure.com/.default"]), CancellationToken.None);
-
-        var client = new ComputerVisionClient(new TokenCredentials(token.Token))
+        var cognitiveSecretKey = await _daprClient.GetSecretAsync("secretstore", "cognitive-service-key");
+        
+        var client = new ComputerVisionClient(new ApiKeyServiceClientCredentials(cognitiveSecretKey.First().Value))
         {
             Endpoint = _configuration["COGNITIVE_SERVICE_URL"]
         };

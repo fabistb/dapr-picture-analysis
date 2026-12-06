@@ -59,6 +59,10 @@ resource fileEntryContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview' =
     application: application.id
     storageAccountName: storageAccount.name
     containerName: 'file-entry'
+    accountKeySecret: {
+      name: daprCredentials.name
+      key: 'storageAccountKey'
+    }
     scopes: [
       'file-service'
     ]
@@ -72,6 +76,10 @@ resource notificationContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview
     application: application.id
     storageAccountName: storageAccount.name
     containerName: 'notification-storage'
+    accountKeySecret: {
+      name: daprCredentials.name
+      key: 'storageAccountKey'
+    }
     scopes: [
       'notification'
     ]
@@ -120,6 +128,9 @@ resource daprCredentials 'Radius.Security/secrets@2025-08-01-preview' = {
       }
       azureClientSecret: {
         value: azureClientSecret
+      }
+      storageAccountKey: {
+        value: storageAccount.listKeys().keys[0].value
       }
     }
   }

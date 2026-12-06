@@ -16,7 +16,7 @@ param storageAccountName string
 param cognitiveServiceAccountName string
 
 @description('The azure servicebus namespace name.')
-param servicebusNamespaceName string
+param serviceBusNamespaceName string
 
 @description('The key vault name')
 param keyVaultName string
@@ -67,7 +67,7 @@ resource fileEntryContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview' =
       'file-service'
     ]
   }
-} 
+}
 
 resource notificationContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview' = {
   name: 'notification-storage'
@@ -100,10 +100,10 @@ resource cognitiveService 'Microsoft.CognitiveServices/accounts@2026-09-01' = {
     }
     publicNetworkAccess: 'Enabled'
   }
-} 
+}
 
 resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' = {
-  name: servicebusNamespaceName
+  name: serviceBusNamespaceName
   location: azLocation
   sku: {
     name: 'Standard'

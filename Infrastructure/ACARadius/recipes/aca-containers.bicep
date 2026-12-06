@@ -49,7 +49,8 @@ var applicationName = context.application != null ? context.application.name : '
 
 var resourceConnections = context.resource.?connections ?? {}
 var connectionDefinitions = resourceProperties.?connections ?? {}
-var excludedProperties = ['recipe', 'status', 'provisioningState', 'resourceProvisioning']
+// 'secrets' holds credential material and must never become an env var (as in the contrib kubernetes recipe).
+var excludedProperties = ['recipe', 'secrets', 'status', 'provisioningState', 'resourceProvisioning']
 
 // Build CONNECTION_<NAME>_<PROPERTY> environment variables from connections
 // Extracts top-level properties (id, name, type) and also flattens the nested

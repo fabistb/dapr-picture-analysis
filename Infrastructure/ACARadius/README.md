@@ -48,13 +48,17 @@ rad bicep publish --file recipes/aca-dapr-blobbinding.bicep --target br:daprpict
 3. Registry authentication for the recipes. Create a read-only ACR token scoped to the recipe repositories, then store it as `Radius.Core/bicepSettings` `dapr-picture-acr` (the secret lives in the Kubernetes environment `default`, because `Radius.Security/secrets` needs the Kubernetes recipe):
 
 ```bash
-ACR_TOKEN_PASSWORD=$(az acr token create --name radius-recipes --registry daprpictureacr001 \
+SECRET_FILE=$(umask 077; mktemp)
+trap 'rm -f "$SECRET_FILE"' EXIT INT TERM
+az acr token create --name radius-recipes --registry daprpictureacr001 \
   --repository recipes/aca-containers content/read \
   --repository recipes/aca-dapr-component content/read \
   --repository recipes/aca-dapr-blobbinding content/read \
-  --query "credentials.passwords[0].value" -o tsv)
-rad deploy registry-auth.bicep --environment default --parameters username=radius-recipes password=$ACR_TOKEN_PASSWORD
+  --query "credentials.passwords[0].value" -o json > "$SECRET_FILE"
+rad deploy registry-auth.bicep --environment default --parameters username=radius-recipes --parameters password=@"$SECRET_FILE"
 ```
+
+The password goes straight into a `0600` temp file (`-o json` writes it as a JSON string, as `@file` expects) and never appears in argv or shell history.
 
 4. Deploy the recipe pack `dapr-picture-aca`:
 

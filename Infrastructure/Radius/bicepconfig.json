@@ -1,6 +1,9 @@
 {
+	"experimentalFeaturesEnabled": {
+		"ociEnabled": true
+	},
 	"extensions": {
-		"radius": "br:biceptypes.azurecr.io/radius:0.62",
+		"radius": "br:ghcr.io/radius-project/bicep-types-radius:0.63",
 		"radiusDapr": "./extensions/radius-dapr.tgz",
 		"daprPicture": "./extensions/dapr-picture.tgz"
 	}

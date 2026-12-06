@@ -25,8 +25,10 @@ dapr init -k
 
 Install the _Radius_ CLI in the pinned version.
 ```bash
-curl -fsSL https://raw.githubusercontent.com/radius-project/radius/main/deploy/install.sh | /bin/bash -s -- --version 0.62.0
+curl -fsSL https://raw.githubusercontent.com/radius-project/radius/main/deploy/install.sh | /bin/bash -s -- --version 0.63.0
 ```
+
+Since 0.63 the Radius Bicep extension comes from `ghcr.io` and needs `"experimentalFeaturesEnabled": { "ociEnabled": true }` in `bicepconfig.json`. `rad init` does not overwrite an existing `bicepconfig.json`, so update it manually. Bicep >= 0.45.6 is bundled with `rad`.
 
 Install _Radius_ on the cluster.
 ```bash
@@ -81,6 +83,8 @@ rad resource-type create --from-file /tmp/contrib/secretStores.yaml
 rad resource-type create --from-file types/blobBindings.yaml
 ```
 
+After changing a type YAML, re-run `rad resource-type create --from-file ...`, regenerate the extension (`rad bicep publish-extension ...`) and republish the recipe (`rad bicep publish ...`).
+
 The Bicep files import the types through the extensions in `extensions/` (see `bicepconfig.json`). The folder is not committed, so generate it before the first build or deploy, and again when a type changes. Both Dapr types share one namespace, so they are merged into one file first.
 
 ```bash
@@ -97,9 +101,9 @@ Recipes provision the infrastructure behind a resource type. Push them to the Az
 az acr login --name daprpictureacr001
 curl -fsSL $C/Dapr/pubSubBrokers/recipes/kubernetes/bicep/kubernetes-dapr-pubsubbrokers.bicep -o /tmp/contrib/pubsubbrokers.bicep
 curl -fsSL $C/Dapr/secretStores/recipes/kubernetes/bicep/kubernetes-dapr-secretstores.bicep -o /tmp/contrib/secretstores.bicep
-rad bicep publish --file /tmp/contrib/pubsubbrokers.bicep --target br:daprpictureacr001.azurecr.io/recipes/pubsubbrokers:0.62.0
-rad bicep publish --file /tmp/contrib/secretstores.bicep --target br:daprpictureacr001.azurecr.io/recipes/secretstores:0.62.0
-rad bicep publish --file recipes/blobstoragecontainerdapr.bicep --target br:daprpictureacr001.azurecr.io/recipes/blobstoragecontainerdapr:0.62.0
+rad bicep publish --file /tmp/contrib/pubsubbrokers.bicep --target br:daprpictureacr001.azurecr.io/recipes/pubsubbrokers:0.63.0
+rad bicep publish --file /tmp/contrib/secretstores.bicep --target br:daprpictureacr001.azurecr.io/recipes/secretstores:0.63.0
+rad bicep publish --file recipes/blobstoragecontainerdapr.bicep --target br:daprpictureacr001.azurecr.io/recipes/blobstoragecontainerdapr:0.63.0
 ```
 
 Deploy the recipe pack and assign it to the environment. The `default` pack stays assigned, because it provides the recipe for `Radius.Compute/containers`.
@@ -131,3 +135,10 @@ rm -f "$SECRET_FILE"; trap - EXIT INT TERM
 ```
 
 The trap removes the file even if `rad deploy` fails or the shell is interrupted. `python3` encodes the secret as a JSON string, so quotes, backslashes or control characters in it stay intact.
+
+## Known limitations
+
+- The `Radius.*` resource types are preview (`2025-08-01-preview`) and may change between releases.
+- `ociEnabled` is an experimental Bicep feature. The build prints a warning for it, which is expected.
+- `BCP081` warnings for newer Azure API versions (Storage, CognitiveServices, KeyVault `@2026-*`) are expected. There are no bundled types for them, but the deployment is not blocked.
+- The upgrade from 0.62 to 0.63 was only verified by compiling, not deployed to a k3d cluster. For an existing cluster upgrade the CLI, run `rad upgrade kubernetes` and republish the recipes with the new tag.

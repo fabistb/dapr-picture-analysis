@@ -5,16 +5,16 @@ var storageAccountName = context.resource.properties.storageAccountName
 var containerName = context.resource.properties.containerName
 var namespace = context.runtime.kubernetes.namespace
 
-resource storageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' existing = {
+resource storageAccount 'az:Microsoft.Storage/storageAccounts@2026-09-01' existing = {
   name: storageAccountName
 }
 
-resource storageContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2026-09-01' = {
+resource storageContainer 'az:Microsoft.Storage/storageAccounts/blobServices/containers@2026-09-01' = {
   name: '${storageAccount.name}/default/${containerName}'
   properties: {
     publicAccess: 'None'
   }
-} 
+}
 
 extension kubernetes with {
   kubeConfig: ''
@@ -24,14 +24,23 @@ extension kubernetes with {
 var daprType = 'bindings.azure.blobstorage'
 var daprVersion = 'v1'
 
+var labels = {
+  'radapp.io/resource': context.resource.name
+  'radapp.io/application': context.application != null ? context.application.name : ''
+  'radapp.io/environment': context.environment != null ? context.environment.name : ''
+  'radapp.io/resource-type': replace(context.resource.type, '/', '-')
+  'radapp.io/resource-group': split(context.resource.id, '/')[5]
+}
+
 #disable-next-line BCP081
 resource daprComponent 'dapr.io/Component@v1alpha1' = {
   metadata: {
     name: context.resource.name
     namespace: namespace
+    labels: labels
   }
   spec: {
-    type: daprType 
+    type: daprType
     version: daprVersion
     metadata: [
       {
@@ -40,7 +49,10 @@ resource daprComponent 'dapr.io/Component@v1alpha1' = {
       }
       {
         name: 'accountKey'
-        value: storageAccount.listKeys().keys[0].value
+        secretKeyRef: {
+          name: context.resource.properties.accountKeySecret.name
+          key: context.resource.properties.accountKeySecret.key
+        }
       }
       {
         name: 'containerName'

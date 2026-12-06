@@ -35,7 +35,7 @@ Install _Radius_ on the cluster.
 rad install kubernetes
 ```
 
-To upgrade an existing installation run `rad upgrade kubernetes`. Only upgrades to the next version are supported, so an installation older than 0.63 (e.g. 0.40) has to be uninstalled (`rad uninstall kubernetes`) and installed again.
+To upgrade an existing installation run `rad upgrade kubernetes`. Only upgrades to the next version are supported, so an installation older than 0.62 (e.g. 0.40) has to be uninstalled (`rad uninstall kubernetes`) and installed again.
 
 ## Setup Radius environment
 Initialize the _Radius environment_ run:

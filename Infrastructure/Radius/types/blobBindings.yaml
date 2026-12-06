@@ -30,6 +30,9 @@ types:
                 key:
                   type: string
               required: [name, key]
+            decodeBase64:
+              type: boolean
+              description: "(Optional) Decode Base64 payloads before storing them (Dapr `decodeBase64` metadata). Default false. Currently honoured by the ACA recipe only."
             scopes:
               type: array
               description: "(Optional) The Dapr app IDs that can use this binding. Set each value to the `daprSidecar.appId` of a consumer container. If not set, every Dapr app in the namespace can use the binding."

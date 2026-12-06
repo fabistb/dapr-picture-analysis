@@ -54,13 +54,13 @@ rad env update default --azure-subscription-id <azure subscription> --azure-reso
 az ad sp create-for-rbac -n DaprPictureAnalysis
 ```
 
-The same service principal is used by the Dapr secret store to read the key vault, because a K3d cluster has no Azure workload identity. Note its `appId` (client ID), `password` (client secret) and look up its object ID:
+The same service principal is used by Dapr and the computervision container, because a K3d cluster has no Azure workload identity. Note its `appId` (client ID), `password` (client secret) and look up its object ID:
 
 ```bash
 az ad sp show --id <appId> --query id -o tsv
 ```
 
-`app.bicep` grants this service principal the "Key Vault Secrets User" role on the key vault through an RBAC role assignment. The Azure credential Radius deploys with therefore needs Owner or User Access Administrator on the resource group to create it. RBAC assignments can take a few minutes to apply, so the secret store may fail to read the vault right after the first deployment.
+`app.bicep` grants this service principal RBAC roles, so no keys are needed: _Service Bus Data Owner_ (Service Bus namespace), _Storage Blob Data Contributor_ (storage account), _Cognitive Services User_ (Cognitive Services account) and _Key Vault Secrets User_ (key vault). The Azure credential Radius deploys with needs Owner or User Access Administrator on the resource group to create them. Assignments can take a few minutes to apply, so the first deployment may fail until they do.
 
 ```bash
 rad credential register azure sp --client-id myClientId  --client-secret myClientSecret  --tenant-id myTenantId
@@ -111,13 +111,13 @@ rad bicep publish --file recipes/blobstoragecontainerdapr.bicep --target br:dapr
 Deploy the recipe pack and assign it to the environment. The `default` pack stays assigned, because it provides the recipe for `Radius.Compute/containers`.
 
 ```bash
-rad deploy recipe-pack.bicep
+rad deploy recipe-pack.bicep --parameters azureClientId=<appId>
 rad env update default --recipe-packs default,dapr-picture
 ```
 
 ## Run Radius application
 
-Radius stores the Service Bus connection string and the client secret in the Kubernetes secret `dapr-credentials`, and the Dapr components reference it with `secretKeyRef`.
+Radius stores only the client secret in the Kubernetes secret `dapr-credentials`, and the Dapr components reference it with `secretKeyRef`. Service Bus and storage are reached with the service principal through Entra ID, so no connection string or account key is stored.
 
 The client secret is read without echo and handed to `rad deploy` as a single-value JSON file (`-p name=@file`), so it appears neither in the shell history nor in the process list. Only the owner can read the file, and it is deleted afterwards.
 

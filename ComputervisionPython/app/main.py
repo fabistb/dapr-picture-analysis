@@ -23,7 +23,7 @@ def get_dapr_client() -> DaprClient:
 
 def get_service(dapr: Annotated[DaprClient, Depends(get_dapr_client)], settings: SettingsDep) -> ComputervisionService:
     gateway = DaprGateway(dapr, settings)
-    return ComputervisionService(gateway, AnalysisClient(gateway, settings), settings.cat_score_threshold)
+    return ComputervisionService(gateway, AnalysisClient(settings), settings.cat_score_threshold)
 
 
 ServiceDep = Annotated[ComputervisionService, Depends(get_service)]

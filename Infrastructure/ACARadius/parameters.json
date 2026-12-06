@@ -5,6 +5,7 @@
     "storageAccountName": { "value": "daprpicturestoaca001" },
     "serviceBusNamespaceName": { "value": "dapr-picture-sb-aca-001" },
     "keyVaultName": { "value": "dapr-picture-kv-aca-001" },
-    "cognitiveServiceEndpoint": { "value": "https://dapr-picture-csa-aca-001.cognitiveservices.azure.com/" }
+    "cognitiveServiceEndpoint": { "value": "https://dapr-picture-csa-aca-001.cognitiveservices.azure.com/" },
+    "identityClientId": { "value": "<userManagedIdentityClientId output of step 1>" }
   }
 }

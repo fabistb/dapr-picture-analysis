@@ -19,8 +19,7 @@ The service can be easily debugged locallly.
 - File Service running locally
 - Azure Cognitive Services
 
-In the _secrets.json_ set the _CognitiveServicesKey_ to the key of your Azure Cognitive Services account.
-In the _secretstore.yaml_ replace the path to the _secrets.json_ file.
+Run `az login` and give your user the _Cognitive Services User_ role on the Azure Cognitive Services account. No key is needed (`DefaultAzureCredential`).
 In the _lauchSettings.json_ set the COGNITIVE_SERVICE_URL_ to the url of your Azure Cognitive Services account.
 
 Since the service utilizes _Man.Dapr.Sidekick.AspNetCore_ the application can be debugged locally by starting the application in debug mode.
@@ -46,6 +45,7 @@ Deploy the _Computervision_ service to azure container app.
 
 ```bash
 ENDPOINT=$(az cognitiveservices account show -n <computer vision> -g <resource group> --query properties.endpoint --output tsv)
+CLIENT_ID=$(az identity show -n <managed identity> -g <resource group> --query clientId --output tsv)
 ```
 
 ```bash
@@ -62,6 +62,6 @@ az containerapp create \
   --dapr-app-id computervision \
   --dapr-app-port 8080 \
   --registry-server <container registry> \
-  --env-vars 'COGNITIVE_SERVICE_URL'=$ENDPOINT \
+  --env-vars 'COGNITIVE_SERVICE_URL'=$ENDPOINT 'AZURE_CLIENT_ID'=$CLIENT_ID \
   --user-assigned <managed identity>
 ```

@@ -1,7 +1,6 @@
 // ACA Dapr recipe for DaprPicture.Dapr/blobBindings (bindings.azure.blobstorage).
 // Storage account and container must already exist; this only creates the daprComponents entry.
-// Uses managed identity (accountName, containerName, azureClientId). accountKeySecret is required by the
-// shared schema (Kubernetes) but ignored here: secretKeyRef is not supported on ACA.
+// Uses managed identity (accountName, containerName, azureClientId).
 @description('Radius-provided object containing information about the resource calling the Recipe')
 param context object
 

@@ -3,5 +3,4 @@ __pycache__
 .pytest_cache
 .git
 Dockerfile
-secrets.json
 components

@@ -9,7 +9,7 @@ The service can be easily debugged locally.
 - Dapr installed locally
 - *BlobStorage* Account
 
-To start the service replace the account details in the _blobstorage.yaml_ file in the components folder.
+To start the service set the storage account name in the _blobstorage.yaml_ file in the components folder. Run `az login` and give your user the _Storage Blob Data Contributor_ role on the storage account; no account key is needed.
 
 Since the service utilizes _Man.Dapr.Sidekick.AspNetCore_ the application can be debugged locally by starting the application in debug mode.
 

@@ -8,8 +8,6 @@ spec:
   metadata:
     - name: storageAccount
       value: [Account Name]
-    - name: storageAccessKey
-      value: [Account key]
     - name: container
       value: file-entry
     - name: decodeBase64

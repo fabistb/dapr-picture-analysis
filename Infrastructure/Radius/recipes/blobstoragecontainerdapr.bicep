@@ -1,6 +1,12 @@
 @description('Radius-provided object containing information about the resource calling the Recipe')
 param context object
 
+@description('Tenant ID of the service principal Dapr uses to reach the storage account')
+param azureTenantId string
+
+@description('Client ID of the same service principal')
+param azureClientId string
+
 var storageAccountName = context.resource.properties.storageAccountName
 var containerName = context.resource.properties.containerName
 var namespace = context.runtime.kubernetes.namespace
@@ -48,10 +54,18 @@ resource daprComponent 'dapr.io/Component@v1alpha1' = {
         value: storageAccount.name
       }
       {
-        name: 'accountKey'
+        name: 'azureTenantId'
+        value: azureTenantId
+      }
+      {
+        name: 'azureClientId'
+        value: azureClientId
+      }
+      {
+        name: 'azureClientSecret'
         secretKeyRef: {
-          name: context.resource.properties.accountKeySecret.name
-          key: context.resource.properties.accountKeySecret.key
+          name: 'dapr-credentials'
+          key: 'azureClientSecret'
         }
       }
       {

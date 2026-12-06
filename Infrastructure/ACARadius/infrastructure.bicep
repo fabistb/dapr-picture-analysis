@@ -39,7 +39,9 @@ resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' = {
   sku: {
     name: 'Standard'
   }
-  properties:{}
+  properties: {
+    disableLocalAuth: true
+  }
 }
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' = {
@@ -53,6 +55,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' = {
     accessTier: 'Hot'
     supportsHttpsTrafficOnly: true
     allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
   }
 }
 
@@ -89,12 +92,22 @@ resource containerAppEnvironment 'Microsoft.App/managedEnvironments@2026-07-01' 
   location: location
   properties: {
     appLogsConfiguration: {
-      destination: 'log-analytics'
-      logAnalyticsConfiguration: {
-        customerId: logAnalyticsWorkspace.properties.customerId
-        sharedKey: logAnalyticsWorkspace.listKeys().primarySharedKey
-      }
+      destination: 'azure-monitor'
     }
+  }
+}
+
+resource containerAppEnvironmentDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: containerAppEnvironment
+  name: 'logs'
+  properties: {
+    workspaceId: logAnalyticsWorkspace.id
+    logs: [
+      {
+        categoryGroup: 'allLogs'
+        enabled: true
+      }
+    ]
   }
 }
 
@@ -107,6 +120,7 @@ resource cognitiveService 'Microsoft.CognitiveServices/accounts@2026-09-01' = {
   kind: 'ComputerVision'
   properties: {
     customSubDomainName: cognitiveServiceAccountName
+    disableLocalAuth: true
     networkAcls: {
       defaultAction: 'Allow'
     }
@@ -125,14 +139,6 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-05-15' = {
     tenantId: subscription().tenantId
     enableRbacAuthorization: true
     publicNetworkAccess: 'Enabled'
-  }
-}
-
-resource cognitivServiceKey 'Microsoft.KeyVault/vaults/secrets@2026-05-15' = {
-  parent: keyVault
-  name: 'cognitive-service-key'
-  properties: {
-    value: cognitiveService.listKeys().key1
   }
 }
 
@@ -156,6 +162,14 @@ module keyVaultRoleAssignment '../Azure/RoleAssignments/keyvault.bicep' = {
   name: 'keyVaultRoleAssignment'
   params: {
     keyVaultName: keyVault.name
+    principalId: userManagedIdentity.properties.principalId
+  }
+}
+
+module cognitiveServiceRoleAssignment '../Azure/RoleAssignments/cognitiveservices.bicep' = {
+  name: 'cognitiveServiceRoleAssignment'
+  params: {
+    cognitiveServiceAccountName: cognitiveService.name
     principalId: userManagedIdentity.properties.principalId
   }
 }

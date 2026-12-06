@@ -17,6 +17,9 @@ param keyVaultName string
 @description('Output cognitiveServiceEndpoint of infrastructure.bicep')
 param cognitiveServiceEndpoint string
 
+@description('Output userManagedIdentityClientId of infrastructure.bicep')
+param identityClientId string
+
 resource application 'Radius.Core/applications@2025-08-01-preview' = {
   name: 'dapr-picture-analysis'
   properties: {
@@ -33,11 +36,6 @@ resource fileEntryContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview' =
     containerName: 'file-entry'
     // FileService sends the file as Base64 text; store the decoded bytes (same as Azure/DaprComponents/storage.bicep).
     decodeBase64: true
-    // Required by the shared schema (Kubernetes); ignored by the ACA recipe, which uses managed identity.
-    accountKeySecret: {
-      name: 'unused-on-aca'
-      key: 'unused-on-aca'
-    }
     scopes: [
       'file-service'
     ]
@@ -51,11 +49,6 @@ resource notificationContainer 'DaprPicture.Dapr/blobBindings@2025-08-01-preview
     application: application.id
     storageAccountName: storageAccountName
     containerName: 'notification-storage'
-    // Required by the shared schema (Kubernetes); ignored by the ACA recipe, which uses managed identity.
-    accountKeySecret: {
-      name: 'unused-on-aca'
-      key: 'unused-on-aca'
-    }
     scopes: [
       'notification'
     ]
@@ -146,6 +139,10 @@ resource computervision 'Radius.Compute/containers@2025-08-01-preview' = {
         env: {
           COGNITIVE_SERVICE_URL: {
             value: cognitiveServiceEndpoint
+          }
+          // DefaultAzureCredential needs the client id to pick the user-assigned identity.
+          AZURE_CLIENT_ID: {
+            value: identityClientId
           }
         }
       }

@@ -1,5 +1,5 @@
 # Radius
-Ensure that the folling applications are are present.
+Ensure that the following applications are present.
 
 - [Docker](https://docs.docker.com/desktop/)
 - [K3d](https://k3d.io/)
@@ -135,6 +135,25 @@ rm -f "$SECRET_FILE"; trap - EXIT INT TERM
 ```
 
 The trap removes the file even if `rad deploy` fails or the shell is interrupted. `python3` encodes the secret as a JSON string, so quotes, backslashes or control characters in it stay intact.
+
+## Resource types & decisions
+
+| Type | Source | Recipe |
+|------|--------|--------|
+| `Radius.Core/applications` | built-in | – |
+| `Radius.Core/recipePacks` | built-in | – (pack `dapr-picture` in recipe-pack.bicep) |
+| `Radius.Compute/containers` | built-in | `default` recipe pack |
+| `Radius.Security/secrets` | built-in | `default` recipe pack |
+| `Radius.Dapr/pubSubBrokers` | resource-types-contrib (pinned commit) | contrib `kubernetes-dapr-pubsubbrokers.bicep`, published to ACR |
+| `Radius.Dapr/secretStores` | resource-types-contrib (pinned commit) | contrib `kubernetes-dapr-secretstores.bicep`, published to ACR |
+| `DaprPicture.Dapr/blobBindings` | custom, `types/blobBindings.yaml` | `recipes/blobstoragecontainerdapr.bicep` |
+
+- No legacy `Applications.*` types are used. `rad deploy` warns about them since 0.61 and they will be removed. `rad recipe register` was removed in 0.62, so recipes are assigned through recipe packs. The Radius Dapr docs still show `Applications.Dapr/*` examples, do not copy them.
+- `Radius.Dapr/*` is not registered by default and is Alpha, so it is registered manually from resource-types-contrib. The pin stays at `9073ec4…` as long as nothing under `Dapr/` changes upstream (checked: no Dapr changes since).
+- `DaprPicture.Dapr/blobBindings` stays custom. Contrib has no Dapr bindings type, and `Radius.Storage/objectStorage` provisions storage but creates no Dapr component.
+- Pub/sub uses `pubsub.azure.servicebus.queues`. Each topic has exactly one subscriber (`message-received` goes to computervision, `notification-received` to notification), so queues are sufficient. The Azure Container Apps setup uses topics, so switching here would change behavior.
+- The `result.resources` entry in `recipes/blobstoragecontainerdapr.bicep` is a deliberate workaround so Radius tracks and cleans up the Dapr component. Keep it until the deployment engine reports Kubernetes resources itself.
+- All credentials reach Dapr via `secretKeyRef` on the `dapr-credentials` secret (`Radius.Security/secrets`), never as plain metadata values.
 
 ## Known limitations
 
